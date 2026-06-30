@@ -1,4 +1,4 @@
-export type CellState = "empty" | "x" | "dog";
+export type CellState = "empty" | "x" | "moon";
 
 export interface CellData {
   row: number;
@@ -15,7 +15,7 @@ export interface LevelData {
   gridSize: number;
   difficulty: Difficulty;
   regions: number[][]; // 2D array: regions[row][col] = regionId
-  solution: [number, number][]; // list of [row, col] positions for dogs
+  solution: [number, number][]; // list of [row, col] positions for moon crests
 }
 
 export type GameScreen =
@@ -23,7 +23,8 @@ export type GameScreen =
   | "playing"
   | "levelComplete"
   | "gameOver"
-  | "howToPlay";
+  | "howToPlay"
+  | "finished";
 
 export interface GameState {
   screen: GameScreen;
@@ -36,14 +37,14 @@ export interface GameState {
 }
 
 export const REGION_COLORS = [
-  "#FFCCBC", // soft peach
-  "#C5CAE9", // soft periwinkle
-  "#B2DFDB", // soft mint
-  "#F0F4C3", // soft lime/yellow
-  "#E1BEE7", // soft lavender
-  "#FFECB3", // soft yellow
-  "#B3E5FC", // soft sky blue
-  "#C8E6C9", // soft green
-  "#D7CCC8", // soft taupe
-  "#F8BBD0", // soft pink
+  "#FFC7B2", // soft peach
+  "#C9D3F7", // soft periwinkle
+  "#B9E8E1", // soft mint
+  "#EEF2B5", // soft lime/yellow
+  "#E8C9EE", // soft lavender
+  "#FFE4A8", // soft yellow
+  "#BDE5FA", // soft sky blue
+  "#D3EECF", // soft green
+  "#DCC9BE", // soft taupe
+  "#F8C0D8", // soft pink
 ];
