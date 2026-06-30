@@ -4,9 +4,15 @@ interface GameOverProps {
   level: number;
   onRetry: () => void;
   onMenu: () => void;
+  onButtonSound: () => void;
 }
 
-export function GameOver({ level, onRetry, onMenu }: GameOverProps) {
+export function GameOver({
+  level,
+  onRetry,
+  onMenu,
+  onButtonSound,
+}: GameOverProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center px-4"
@@ -35,7 +41,10 @@ export function GameOver({ level, onRetry, onMenu }: GameOverProps) {
         {/* Buttons */}
         <div className="flex flex-col gap-2.5">
           <button
-            onClick={onRetry}
+            onClick={() => {
+              onButtonSound();
+              onRetry();
+            }}
             className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 hover:shadow-md active:translate-y-[1px]"
             style={{ backgroundColor: "#FFB74D" }}
           >
@@ -44,7 +53,10 @@ export function GameOver({ level, onRetry, onMenu }: GameOverProps) {
           </button>
 
           <button
-            onClick={onMenu}
+            onClick={() => {
+              onButtonSound();
+              onMenu();
+            }}
             className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl font-semibold transition-all duration-200 hover:shadow-md active:translate-y-[1px]"
             style={{ backgroundColor: "#F2EBE3", color: "#4E342E" }}
           >

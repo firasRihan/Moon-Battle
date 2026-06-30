@@ -5,6 +5,7 @@ interface LevelCompleteProps {
   level: number;
   difficulty: string;
   onNext: () => void;
+  onButtonSound: () => void;
 }
 
 interface Particle {
@@ -22,6 +23,7 @@ export function LevelComplete({
   level,
   difficulty,
   onNext,
+  onButtonSound,
 }: LevelCompleteProps) {
   const [particles, setParticles] = useState<Particle[]>([]);
 
@@ -129,7 +131,10 @@ export function LevelComplete({
 
           {/* Next button */}
           <button
-            onClick={onNext}
+            onClick={() => {
+              onButtonSound();
+              onNext();
+            }}
             className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 hover:shadow-md active:translate-y-[1px]"
             style={{ backgroundColor: "#66BB6A" }}
           >

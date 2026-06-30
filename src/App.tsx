@@ -324,6 +324,7 @@ function App() {
           level={game.currentLevel}
           onRetry={game.retryLevel}
           onMenu={game.goToMenu}
+          onButtonSound={game.playButtonSound}
         />
       )}
 
@@ -333,6 +334,7 @@ function App() {
           level={game.currentLevel}
           difficulty={game.getCurrentDifficulty()}
           onNext={game.nextLevel}
+          onButtonSound={game.playButtonSound}
         />
       )}
 

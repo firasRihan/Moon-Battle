@@ -49,7 +49,7 @@ function loadAudioSettings(): AudioSettings {
       return {
         musicEnabled: parsed.musicEnabled ?? true,
         soundEffectsEnabled: parsed.soundEffectsEnabled ?? true,
-        musicVolume: clampVolume(parsed.musicVolume ?? 0.7),
+        musicVolume: clampVolume(parsed.musicVolume ?? 0.15),
         soundEffectsVolume: clampVolume(parsed.soundEffectsVolume ?? 1),
       };
     }
@@ -59,7 +59,7 @@ function loadAudioSettings(): AudioSettings {
   return {
     musicEnabled: true,
     soundEffectsEnabled: true,
-    musicVolume: 0.7,
+    musicVolume: 0.2,
     soundEffectsVolume: 1,
   };
 }
@@ -109,7 +109,19 @@ function isSolutionCell(levelId: number, row: number, col: number): boolean {
 }
 
 export function useGameState() {
-  const [screen, setScreen] = useState<GameScreen>("menu");
+  const [screen, setScreen] = useState<GameScreen>(() => {
+    if (typeof window === "undefined") return "menu";
+    try {
+      const hasVisited = localStorage.getItem("moonbattle_has_visited");
+      if (!hasVisited) {
+        localStorage.setItem("moonbattle_has_visited", "true");
+        return "howToPlay";
+      }
+    } catch {
+      // ignore
+    }
+    return "menu";
+  });
   const [currentLevel, setCurrentLevel] = useState(1);
   const [maxLevelReached, setMaxLevelReached] = useState(1);
   const [lives, setLives] = useState(MAX_LIVES);
@@ -126,6 +138,7 @@ export function useGameState() {
     audio: HTMLAudioElement;
     volumeGain: GainNode;
   } | null>(null);
+  const sfxCacheRef = useRef<Record<string, HTMLAudioElement>>({});
   const hasInteractedRef = useRef(false);
   const suppressNextClickRef = useRef(false);
   const pointerDownRef = useRef(false);
@@ -355,102 +368,41 @@ export function useGameState() {
   }, []);
 
   const playSound = useCallback(
-    (type: "mark" | "moon" | "mistake" | "levelComplete" | "button") => {
+    (
+      type:
+        | "mark"
+        | "moon"
+        | "mistake"
+        | "levelComplete"
+        | "button"
+        | "gameOver",
+    ) => {
       if (!audioSettings.soundEffectsEnabled) return;
 
       try {
-        const AudioCtx =
-          window.AudioContext ||
-          (
-            window as typeof window & {
-              webkitAudioContext?: typeof AudioContext;
-            }
-          ).webkitAudioContext;
-        if (!AudioCtx) return;
+        const fileMap: Record<typeof type, string> = {
+          mark: "/assets/mark.mp3",
+          moon: "/assets/moon.mp3",
+          mistake: "/assets/mistake.mp3",
+          levelComplete: "/assets/levelComplete.mp3",
+          button: "/assets/button.mp3",
+          gameOver: "/assets/gameOver.mp3",
+        };
 
-        if (!audioContextRef.current) {
-          audioContextRef.current = new AudioCtx();
+        const src = fileMap[type];
+
+        // Reuse a cached Audio element per sound type, but clone it
+        // so overlapping plays (rapid clicks) don't cut each other off.
+        if (!sfxCacheRef.current[type]) {
+          sfxCacheRef.current[type] = new Audio(src);
+          sfxCacheRef.current[type].preload = "auto";
         }
 
-        const ctx = audioContextRef.current;
-        if (ctx.state === "suspended") {
-          void ctx.resume();
-        }
-
-        const now = ctx.currentTime;
-        const settings = {
-          mark: { frequency: 760, duration: 0.05, volume: 0.06, detune: 4 },
-          moon: { frequency: 1040, duration: 0.16, volume: 0.09, detune: -7 },
-          mistake: { frequency: 260, duration: 0.1, volume: 0.065, detune: 10 },
-          levelComplete: {
-            frequency: 900,
-            duration: 0.24,
-            volume: 0.1,
-            detune: -3,
-          },
-          button: { frequency: 640, duration: 0.06, volume: 0.05, detune: 2 },
-        }[type];
-
-        const masterGain = ctx.createGain();
-        masterGain.gain.setValueAtTime(
-          settings.volume * audioSettings.soundEffectsVolume,
-          now,
-        );
-        masterGain.gain.exponentialRampToValueAtTime(
-          0.0001,
-          now + settings.duration,
-        );
-        masterGain.connect(ctx.destination);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(1800, now);
-        filter.Q.value = 0.7;
-        filter.connect(masterGain);
-
-        const oscillators = [
-          {
-            type: "triangle" as OscillatorType,
-            frequency: settings.frequency,
-            detune: settings.detune,
-          },
-          {
-            type: "sine" as OscillatorType,
-            frequency: settings.frequency * 1.004,
-            detune: -settings.detune,
-          },
-        ];
-
-        if (type === "moon") {
-          oscillators.push({
-            type: "sine" as OscillatorType,
-            frequency: settings.frequency * 1.5,
-            detune: 8,
-          });
-        }
-
-        if (type === "levelComplete") {
-          oscillators.push({
-            type: "triangle" as OscillatorType,
-            frequency: settings.frequency * 1.25,
-            detune: 12,
-          });
-        }
-
-        oscillators.forEach((oscillatorConfig, index) => {
-          const osc = ctx.createOscillator();
-          osc.type = oscillatorConfig.type;
-          osc.frequency.setValueAtTime(
-            oscillatorConfig.frequency,
-            now + index * 0.01,
-          );
-          osc.detune.setValueAtTime(
-            oscillatorConfig.detune,
-            now + index * 0.01,
-          );
-          osc.connect(filter);
-          osc.start(now + index * 0.01);
-          osc.stop(now + settings.duration + index * 0.01);
+        const base = sfxCacheRef.current[type];
+        const instance = base.cloneNode() as HTMLAudioElement;
+        instance.volume = clampVolume(audioSettings.soundEffectsVolume);
+        void instance.play().catch(() => {
+          // Ignore autoplay restrictions.
         });
       } catch {
         // Ignore audio errors in unsupported environments.
@@ -556,6 +508,7 @@ export function useGameState() {
         }, 600);
 
         if (newLives <= 0) {
+          playSound("gameOver");
           setIsTransitioning(true);
           setTimeout(() => {
             setScreen("gameOver");
