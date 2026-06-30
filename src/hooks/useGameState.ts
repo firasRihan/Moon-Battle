@@ -49,7 +49,7 @@ function loadAudioSettings(): AudioSettings {
       return {
         musicEnabled: parsed.musicEnabled ?? true,
         soundEffectsEnabled: parsed.soundEffectsEnabled ?? true,
-        musicVolume: clampVolume(parsed.musicVolume ?? 0.15),
+        musicVolume: clampVolume(parsed.musicVolume ?? 0.5),
         soundEffectsVolume: clampVolume(parsed.soundEffectsVolume ?? 1),
       };
     }
@@ -59,7 +59,7 @@ function loadAudioSettings(): AudioSettings {
   return {
     musicEnabled: true,
     soundEffectsEnabled: true,
-    musicVolume: 0.2,
+    musicVolume: 0.5,
     soundEffectsVolume: 1,
   };
 }
