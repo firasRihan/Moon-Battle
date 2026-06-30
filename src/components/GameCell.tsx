@@ -5,6 +5,7 @@ import { REGION_COLORS } from "@/types/game";
 interface GameCellProps {
   cell: CellData;
   gridSize: number;
+  cellSize?: number;
   onClick: (
     row: number,
     col: number,
@@ -18,6 +19,7 @@ interface GameCellProps {
 function GameCellComponent({
   cell,
   gridSize,
+  cellSize: cellSizeProp,
   onClick,
   onMouseDown,
   onMouseEnter,
@@ -61,7 +63,8 @@ function GameCellComponent({
     }
   }, [cell.state]);
 
-  const cellSize = gridSize <= 4 ? 72 : gridSize <= 6 ? 58 : 46;
+  const cellSize =
+    cellSizeProp ?? (gridSize <= 4 ? 72 : gridSize <= 6 ? 58 : 46);
 
   return (
     <button

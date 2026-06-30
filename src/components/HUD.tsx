@@ -28,7 +28,7 @@ export function HUD({
     : { text: "#4E342E", muted: "#8D6E63" };
   return (
     <div
-      className={`relative z-20 flex items-center justify-between w-full max-w-md px-4 py-3 ${className ?? ""}`.trim()}
+      className={`relative z-20 flex items-center justify-between w-full max-w-md pl-4 pr-16 py-3 ${className ?? ""}`.trim()}
     >
       {/* Level Info */}
       <div className="flex flex-col items-start">

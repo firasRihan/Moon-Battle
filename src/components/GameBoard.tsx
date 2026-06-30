@@ -1,6 +1,35 @@
 import { GameCell } from "./GameCell";
 import type { CellData } from "@/types/game";
 import type { MouseEvent } from "react";
+import { useEffect, useState } from "react";
+
+function useResponsiveCellSize(gridSize: number): number {
+  const [cellSize, setCellSize] = useState(() => {
+    if (gridSize <= 4) return 72;
+    if (gridSize <= 6) return 58;
+    return 46;
+  });
+
+  useEffect(() => {
+    function recalc() {
+      const baseMax = gridSize <= 4 ? 72 : gridSize <= 6 ? 58 : 46;
+      // Available width: viewport minus side padding/row-label/gaps margin
+      const viewportWidth = window.innerWidth;
+      const reserved = 64; // page padding + row labels + breathing room
+      const gapTotal = (gridSize - 1) * 4; // gap-1 ~ 4px between cells
+      const available = viewportWidth - reserved - gapTotal;
+      const fitSize = Math.floor(available / gridSize);
+
+      setCellSize(Math.max(28, Math.min(baseMax, fitSize)));
+    }
+
+    recalc();
+    window.addEventListener("resize", recalc);
+    return () => window.removeEventListener("resize", recalc);
+  }, [gridSize]);
+
+  return cellSize;
+}
 
 interface GameBoardProps {
   grid: CellData[][];
@@ -23,9 +52,11 @@ export function GameBoard({
   onCellMouseUp,
   onBoardMouseLeave,
 }: GameBoardProps) {
+  const gridSize = grid.length;
+  const cellSize = useResponsiveCellSize(gridSize || 1);
+
   if (!grid.length) return null;
 
-  const gridSize = grid.length;
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const colLabels = Array.from({ length: gridSize }, (_, i) => i + 1);
   const rowLabels = letters.slice(0, gridSize);
@@ -47,7 +78,7 @@ export function GameBoard({
               key={num}
               className="flex items-center justify-center text-xs font-medium select-none"
               style={{
-                width: gridSize <= 4 ? 72 : gridSize <= 6 ? 58 : 46,
+                width: cellSize,
                 color: "#8D6E63",
               }}
             >
@@ -77,6 +108,7 @@ export function GameBoard({
                 key={`${cell.row}-${cell.col}`}
                 cell={cell}
                 gridSize={gridSize}
+                cellSize={cellSize}
                 onClick={(row, col, event) => onCellClick(row, col, event)}
                 onMouseDown={onCellMouseDown}
                 onMouseEnter={onCellMouseEnter}
